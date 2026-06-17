@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Симулятор сплавов • 9 класс • Химия РК</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --primary: #0ea5e9;
+        }
+        
+        body {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .title-font {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-weight: 600;
+        }
+
+        .metal-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .metal-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        
+        .metal-card.selected {
+            border-color: #0ea5e9;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.2);
+            transform: scale(1.02);
+        }
+
+        .alloy-result {
+            animation: fadeInUp 0.5s ease forwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .metal-icon {
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border-radius: 9999px;
+            color: white;
+            box-shadow: inset 0 2px 4px 0 rgb(255 255 255 / 0.3);
+        }
+
+        .section-header {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .app-card {
+            transition: all 0.2s ease;
+        }
+        
+        .app-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .nav-active {
+            background-color: #0ea5e9;
+            color: white !important;
+        }
+
+        .toast {
+            animation: slideInRight 0.3s ease forwards;
+        }
+
+        .metal-bg {
+            background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 100%);
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <div class="max-w-screen-xl mx-auto px-6 pt-8 pb-12">
+        
+        <!-- Введение -->
+        <div class="max-w-3xl mb-8">
+            <h2 class="text-4xl font-semibold tracking-tighter text-slate-900">Создавай свои сплавы и узнавай,<br>где их применяют в жизни</h2>
+            <p class="mt-3 text-lg text-slate-600">Выбери металлы → нажми «Смешать» → получи сплав и реальные примеры применения (в т.ч. в Казахстане)</p>
+        </div>
+
+        <!-- Выбор металлов -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-7 mb-8">
+            <div class="flex items-center gap-x-3 mb-5">
+                <div class="w-9 h-9 bg-sky-100 rounded-2xl flex items-center justify-center">
+                    <i class="fa-solid fa-atom text-sky-600 text-xl"></i>
+                </div>
+                <div>
+                    <div class="section-header">1. Выбери металлы для смешивания</div>
+                    <p class="text-sm text-slate-500">Можно выбрать от 2 до 5 металлов. В реальности важны пропорции, здесь — для понимания принципа.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-10 gap-3" id="metals-grid">
+                <!-- Металлы генерируются через JS -->
+            </div>
+
+            <div class="mt-6 flex items-center justify-between">
+                <div class="text-sm text-slate-500">
+                    Выбрано: <span id="selected-count" class="font-semibold text-sky-600">0</span> металлов
+                </div>
+                <button onclick="mixAlloys()" 
+                        class="px-8 py-3.5 bg-sky-600 hover:bg-sky-700 active:bg-sky-800 transition-all text-white font-semibold rounded-3xl flex items-center gap-x-3 shadow-lg shadow-sky-200 text-base">
+                    <i class="fa-solid fa-mortar-pestle"></i>
+                    <span>СМЕШАТЬ И ПОЛУЧИТЬ СПЛАВ</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Результат сплава -->
+        <div id="result-section" class="hidden bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden mb-8">
+            <div class="px-7 pt-7 pb-5 bg-gradient-to-r from-sky-50 to-white">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <div class="uppercase tracking-[1.5px] text-xs font-bold text-sky-600 mb-1">РЕЗУЛЬТАТ ПЛАВКИ</div>
+                        <h3 id="alloy-name" class="text-4xl font-semibold tracking-tighter text-slate-900"></h3>
+                        <p id="alloy-subtitle" class="text-lg text-slate-600 mt-1"></p>
+                    </div>
+                    <div id="alloy-badge" 
+                         class="px-5 py-1.5 text-sm font-semibold rounded-3xl flex items-center gap-x-2 self-start">
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-7 grid md:grid-cols-12 gap-7">
+                <!-- Состав -->
+                <div class="md:col-span-5">
+                    <div class="text-xs font-semibold text-slate-500 mb-3 flex items-center gap-x-2">
+                        <i class="fa-solid fa-list"></i> 
+                        <span>СОСТАВ СПЛАВА</span>
+                    </div>
+                    <div id="alloy-composition" class="space-y-2 text-sm">
+                        <!-- JS заполнит -->
+                    </div>
+                </div>
+
+                <!-- Свойства и преимущества -->
+                <div class="md:col-span-7">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div class="text-xs font-semibold text-emerald-600 mb-2 flex items-center gap-x-2">
+                                <i class="fa-solid fa-check-circle"></i>
+                                <span>ПРЕИМУЩЕСТВА</span>
+                            </div>
+                            <ul id="alloy-advantages" class="text-sm space-y-1.5 text-slate-700">
+                            </ul>
+                        </div>
+                        <div>
+                            <div class="text-xs font-semibold text-amber-600 mb-2 flex items-center gap-x-2">
+                                <i class="fa-solid fa-info-circle"></i>
+                                <span>ПОЧЕМУ ТАК РАБОТАЕТ?</span>
+                            </div>
+                            <p id="alloy-explanation" class="text-sm leading-relaxed text-slate-600"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Применение -->
+            <div class="border-t border-slate-100 px-7 py-6 bg-slate-50">
+                <div class="mb-4 px-1">
+                    <div class="section-header text-xl">2. Где можно использовать этот сплав?</div>
+                    <p class="text-sm text-slate-500">Нажми на карточку, чтобы проверить своё решение. Правильный выбор = сплав «сработает» в реальной жизни.</p>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3" id="applications-grid">
+                    <!-- Карточки применений генерируются в JS в зависимости от сплава -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Подсказка -->
+        <div class="max-w-2xl mx-auto text-center">
+            <div class="inline-flex items-center text-xs px-4 py-2 bg-white border border-slate-200 rounded-3xl text-slate-500">
+                <i class="fa-solid fa-info-circle mr-2 text-sky-500"></i>
+                <span>Это упрощённая модель. В реальности состав сплавов точно контролируют на металлургических комбинатах (например, Qarmet в Темиртау).</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tailwind script
+        function initializeTailwind() {
+            document.documentElement.style.setProperty('--accent', '#0ea5e9');
+        }
+
+        // Список металлов
+        const metals = [
+            { id: 'fe', name: 'Железо', symbol: 'Fe', color: '#475569', desc: 'Основа стали и чугуна' },
+            { id: 'c',  name: 'Углерод', symbol: 'C', color: '#1e2937', desc: 'Делает сталь прочной' },
+            { id: 'cr', name: 'Хром', symbol: 'Cr', color: '#64748b', desc: 'Защита от ржавчины' },
+            { id: 'ni', name: 'Никель', symbol: 'Ni', color: '#94a3b8', desc: 'Прочность + коррозия' },
+            { id: 'cu', name: 'Медь', symbol: 'Cu', color: '#b45309', desc: 'Хорошая проводимость' },
+            { id: 'zn', name: 'Цинк', symbol: 'Zn', color: '#71717a', desc: 'Защита от коррозии' },
+            { id: 'al', name: 'Алюминий', symbol: 'Al', color: '#64748b', desc: 'Лёгкий металл' },
+            { id: 'mg', name: 'Магний', symbol: 'Mg', color: '#78716c', desc: 'Лёгкость + прочность' },
+            { id: 'sn', name: 'Олово', symbol: 'Sn', color: '#475569', desc: 'Низкая температура плавления' },
+            { id: 'pb', name: 'Свинец', symbol: 'Pb', color: '#334155', desc: 'Для припоев (осторожно!)' },
+            { id: 'si', name: 'Кремний', symbol: 'Si', color: '#475569', desc: 'Улучшает литейные свойства' }
+        ];
+
+        let selectedMetals = [];
+
+        // Рендер карточек металлов
+        function renderMetals() {
+            const grid = document.getElementById('metals-grid');
+            grid.innerHTML = '';
+
+            metals.forEach(metal => {
+                const card = document.createElement('div');
+                card.className = `metal-card border border-slate-200 bg-white rounded-3xl p-4 flex flex-col items-center text-center hover:border-sky-300`;
+                card.innerHTML = `
+                    <div class="metal-icon mb-3" style="background-color: ${metal.color}">
+                        <span class="font-bold tracking-tighter">${metal.symbol}</span>
+                    </div>
+                    <div class="font-semibold text-slate-800">${metal.name}</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5 leading-none">${metal.desc}</div>
+                    
+                    <div class="mt-3 w-full">
+                        <div class="text-[10px] px-3 py-1 rounded-2xl bg-slate-100 text-slate-500 font-medium" id="status-${metal.id}">
+                            Нажми, чтобы добавить
+                        </div>
+                    </div>
+                `;
+
+                card.onclick = () => toggleMetal(metal.id, card);
+                card.dataset.id = metal.id;
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleMetal(metalId, cardElement) {
+            const index = selectedMetals.indexOf(metalId);
+            
+            if (index > -1) {
+                // Убрать
+                selectedMetals.splice(index, 1);
+                cardElement.classList.remove('selected', 'border-sky-400');
+                cardElement.querySelector(`#status-${metalId}`).innerHTML = 'Нажми, чтобы добавить';
+                cardElement.querySelector(`#status-${metalId}`).className = 'text-[10px] px-3 py-1 rounded-2xl bg-slate-100 text-slate-500 font-medium';
+            } else {
+                if (selectedMetals.length >= 5) {
+                    alert('Можно выбрать максимум 5 металлов для наглядности.');
+                    return;
+                }
+                selectedMetals.push(metalId);
+                cardElement.classList.add('selected', 'border-sky-400');
+                cardElement.querySelector(`#status-${metalId}`).innerHTML = '✓ Выбрано';
+                cardElement.querySelector(`#status-${metalId}`).className = 'text-[10px] px-3 py-1 rounded-2xl bg-sky-100 text-sky-700 font-semibold';
+            }
+            
+            updateSelectedCount();
+        }
+
+        function updateSelectedCount() {
+            document.getElementById('selected-count').textContent = selectedMetals.length;
+        }
+
+        // Определение сплава
+        function determineAlloy(selected) {
+            const has = (id) => selected.includes(id);
+            const count = selected.length;
+
+            // === Специфические известные сплавы ===
+            
+            // Нержавеющая сталь
+            if (has('fe') && has('c') && has('cr') && has('ni')) {
+                return {
+                    name: "Нержавеющая сталь",
+                    subtitle: "Сталь + хром + никель",
+                    type: "premium",
+                    advantages: [
+                        "Не ржавеет даже в воде и кислотах",
+                        "Очень прочная и долговечная",
+                        "Легко моется и гигиеничная"
+                    ],
+                    explanation: "Хром образует на поверхности защитную плёнку оксида, а никель повышает пластичность и коррозионную стойкость. Идеально для медицины и кухни.",
+                    composition: ["Железо (основа)", "Углерод (0,1–1,5%)", "Хром (10–20%)", "Никель (8–12%)"],
+                    applications: ["kitchen", "medicine", "construction", "transport"]
+                };
+            }
+
+            // Углеродистая сталь / конструкционная
+            if (has('fe') && has('c')) {
+                const hasCr = has('cr');
+                const hasNi = has('ni');
+                
+                if (hasCr && hasNi) {
+                    // уже обработано выше
+                } else if (hasCr) {
+                    return {
+                        name: "Легированная сталь",
+                        subtitle: "Железо + углерод + хром",
+                        type: "steel",
+                        advantages: ["Повышенная прочность", "Хорошая износостойкость", "Лучше сопротивляется коррозии"],
+                        explanation: "Хром делает сталь более твёрдой и устойчивой к истиранию. Используется для инструментов и деталей машин.",
+                        composition: ["Железо", "Углерод", "Хром"],
+                        applications: ["construction", "transport", "agriculture"]
+                    };
+                } else {
+                    return {
+                        name: has('si') ? "Сталь с кремнием" : "Углеродистая сталь",
+                        subtitle: "Основа современной промышленности",
+                        type: "steel",
+                        advantages: ["Высокая прочность", "Относительно недорогая", "Хорошо сваривается и куётся"],
+                        explanation: "Углерод резко повышает твёрдость и прочность железа. Чем больше углерода — тем твёрже, но хрупче. В Казахстане такую сталь производят на Qarmet (Темиртау).",
+                        composition: ["Железо (основа)", "Углерод (0,2–2%)"],
+                        applications: ["construction", "transport", "agriculture"]
+                    };
+                }
+            }
+
+            // Чугун (высокое содержание C, но мы упрощаем)
+            if (has('fe') && has('c') && selected.length <= 3) {
+                return {
+                    name: "Чугун",
+                    subtitle: "Железо + высокое содержание углерода",
+                    type: "castiron",
+                    advantages: ["Отлично льётся в формы", "Хорошая теплопроводность", "Дешёвый"],
+                    explanation: "При содержании углерода >2% железо становится хрупким, но отлично подходит для отливки радиаторов, труб и деталей двигателей.",
+                    composition: ["Железо", "Углерод (>2%)"],
+                    applications: ["construction", "agriculture"]
+                };
+            }
+
+            // Латунь
+            if (has('cu') && has('zn')) {
+                return {
+                    name: "Латунь",
+                    subtitle: "Медь + цинк",
+                    type: "brass",
+                    advantages: ["Красивый золотистый цвет", "Легко обрабатывается (режется, штампуется)", "Хорошая коррозионная стойкость"],
+                    explanation: "Цинк делает медь значительно твёрже и дешевле. Именно поэтому из латуни делают краны, фитинги и музыкальные инструменты.",
+                    composition: ["Медь (60–80%)", "Цинк (20–40%)"],
+                    applications: ["kitchen", "construction", "electronics"]
+                };
+            }
+
+            // Бронза
+            if (has('cu') && has('sn')) {
+                return {
+                    name: "Бронза",
+                    subtitle: "Медь + олово",
+                    type: "bronze",
+                    advantages: ["Очень износостойкая", "Красивая патина со временем", "Хорошо льётся"],
+                    explanation: "Бронза — один из первых сплавов человечества (Бронзовый век). Олово придаёт меди твёрдость и снижает температуру плавления.",
+                    composition: ["Медь", "Олово (5–15%)"],
+                    applications: ["construction", "medicine"]
+                };
+            }
+
+            // Алюминиевые сплавы
+            if (has('al')) {
+                let additives = [];
+                let nameAddon = "";
+                
+                if (has('mg')) additives.push("магний");
+                if (has('cu')) additives.push("медь");
+                if (has('si')) additives.push("кремний");
+                if (has('zn')) additives.push("цинк");
+
+                if (additives.length > 0) {
+                    nameAddon = " (" + additives.join(" + ") + ")";
+                }
+
+                return {
+                    name: "Алюминиевый сплав" + nameAddon,
+                    subtitle: "Лёгкость + прочность",
+                    type: "aluminum",
+                    advantages: ["Очень лёгкий", "Хорошая прочность", "Не ржавеет", "Отлично проводит тепло"],
+                    explanation: "Чистый алюминий слишком мягкий. Добавки магния, меди и кремния делают его в разы прочнее. Используется в самолётах, окнах и смартфонах.",
+                    composition: ["Алюминий (основа)", ...additives.map(a => a.charAt(0).toUpperCase() + a.slice(1))],
+                    applications: ["construction", "transport", "electronics", "kitchen"]
+                };
+            }
+
+            // Припой
+            if ((has('sn') && has('pb')) || (has('sn') && selected.length === 1)) {
+                return {
+                    name: "Припой (оловянно-свинцовый)",
+                    subtitle: "Для пайки электроники и труб",
+                    type: "solder",
+                    advantages: ["Низкая температура плавления (~180–250°C)", "Хорошо смачивает металлы", "Надёжное соединение"],
+                    explanation: "Припои позволяют соединять детали при относительно низкой температуре, не повреждая чувствительные компоненты (микросхемы, провода).",
+                    composition: ["Олово", "Свинец (в классическом варианте)"],
+                    applications: ["electronics"]
+                };
+            }
+
+            // Общий случай
+            let name = "Многокомпонентный сплав";
+            let subtitle = "Сложная смесь металлов";
+            
+            if (count === 2) subtitle = "Двойной сплав";
+            if (count >= 4) subtitle = "Сложнолегированный сплав";
+
+            return {
+                name: name,
+                subtitle: subtitle,
+                type: "custom",
+                advantages: ["Свойства зависят от выбранных металлов", "Можно «настроить» под задачу"],
+                explanation: "При смешивании нескольких металлов можно получить уникальное сочетание прочности, веса, коррозионной стойкости и стоимости. Именно так создают современные материалы.",
+                composition: selected.map(id => {
+                    const m = metals.find(x => x.id === id);
+                    return m ? m.name : id;
+                }),
+                applications: ["construction", "transport", "kitchen"]
+            };
+        }
+
+        // Применения (с обратной связью для учеников)
+        const applications = {
+            "kitchen": {
+                icon: "fa-utensils",
+                title: "Кухня и быт",
+                desc: "Посуда, ножи, раковины, кастрюли",
+                correctText: "Отлично! Ножи прослужили много лет и не заржавели даже после частого мытья.",
+                wrongText: "Упс! Нож быстро заржавел и потерял остроту — этот сплав не подходит для кухни."
+            },
+            "construction": {
+                icon: "fa-building",
+                title: "Строительство",
+                desc: "Арматура, окна, краны, перила",
+                correctText: "Отлично! Здание стоит уже 50 лет — арматура и окна выдержали все испытания.",
+                wrongText: "Плохо! Окна деформировались от ветра, а краны потекли — сплав не выдержал нагрузок."
+            },
+            "transport": {
+                icon: "fa-car",
+                title: "Транспорт и машины",
+                desc: "Автомобили, поезда, самолёты, сельхозтехника",
+                correctText: "Отлично! Машина прошла 300 000 км без серьёзных поломок кузова и двигателя.",
+                wrongText: "Упс! Деталь треснула на трассе — сплав оказался слишком хрупким или тяжёлым для транспорта."
+            },
+            "medicine": {
+                icon: "fa-hospital",
+                title: "Медицина",
+                desc: "Инструменты, импланты, оборудование",
+                correctText: "Отлично! Инструменты стерильны, не вызывают аллергии и прослужили десятилетия.",
+                wrongText: "Плохо! Инструмент заржавел после стерилизации — материал не подходит для медицины."
+            },
+            "electronics": {
+                icon: "fa-microchip",
+                title: "Электроника и пайка",
+                desc: "Провода, платы, контакты, ремонт",
+                correctText: "Отлично! Пайка держится уже 10 лет, контакты не окислились.",
+                wrongText: "Упс! Контакт окислился и отвалился — этот сплав плохо проводит ток или плавится."
+            },
+            "agriculture": {
+                icon: "fa-tractor",
+                title: "Сельское хозяйство",
+                desc: "Тракторы, комбайны, оборудование ферм",
+                correctText: "Отлично! Трактор отработал весь сезон в поле без поломок даже в жару и грязь.",
+                wrongText: "Плохо! Трактор сломался посреди работы — сплав не выдержал вибраций и нагрузок в поле."
+            }
+        };
+
+        function showAlloyResult(alloy) {
+            const section = document.getElementById('result-section');
+            section.classList.remove('hidden');
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // Название
+            document.getElementById('alloy-name').textContent = alloy.name;
+            document.getElementById('alloy-subtitle').textContent = alloy.subtitle;
+
+            // Бейдж
+            const badge = document.getElementById('alloy-badge');
+            let badgeHTML = '';
+            if (alloy.type === 'premium') {
+                badgeHTML = `<span class="bg-emerald-100 text-emerald-700 px-4 py-1 rounded-3xl text-sm font-bold flex items-center gap-x-1"><i class="fa-solid fa-star"></i> Премиум</span>`;
+            } else if (alloy.type === 'steel') {
+                badgeHTML = `<span class="bg-slate-800 text-white px-4 py-1 rounded-3xl text-sm font-bold">СТАЛЬ</span>`;
+            } else if (alloy.type === 'brass') {
+                badgeHTML = `<span class="bg-amber-500 text-white px-4 py-1 rounded-3xl text-sm font-bold">ЛАТУНЬ</span>`;
+            } else if (alloy.type === 'bronze') {
+                badgeHTML = `<span class="bg-orange-600 text-white px-4 py-1 rounded-3xl text-sm font-bold">БРОНЗА</span>`;
+            } else if (alloy.type === 'aluminum') {
+                badgeHTML = `<span class="bg-sky-500 text-white px-4 py-1 rounded-3xl text-sm font-bold">АЛЮМИНИЙ</span>`;
+            } else if (alloy.type === 'solder') {
+                badgeHTML = `<span class="bg-emerald-600 text-white px-4 py-1 rounded-3xl text-sm font-bold">ПРИПОЙ</span>`;
+            } else {
+                badgeHTML = `<span class="bg-slate-400 text-white px-4 py-1 rounded-3xl text-sm font-bold">СПЛАВ</span>`;
+            }
+            badge.innerHTML = badgeHTML;
+
+            // Состав
+            const compContainer = document.getElementById('alloy-composition');
+            compContainer.innerHTML = '';
+            alloy.composition.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-x-3 bg-slate-50 px-4 py-2 rounded-2xl text-sm';
+                div.innerHTML = `
+                    <i class="fa-solid fa-circle text-sky-400 text-[8px]"></i>
+                    <span class="font-medium">${item}</span>
+                `;
+                compContainer.appendChild(div);
+            });
+
+            // Преимущества
+            const advList = document.getElementById('alloy-advantages');
+            advList.innerHTML = '';
+            alloy.advantages.forEach(adv => {
+                const li = document.createElement('li');
+                li.className = 'flex items-start gap-x-2';
+                li.innerHTML = `
+                    <i class="fa-solid fa-check text-emerald-500 mt-1 text-xs"></i> 
+                    <span>${adv}</span>
+                `;
+                advList.appendChild(li);
+            });
+
+            // Объяснение
+            document.getElementById('alloy-explanation').textContent = alloy.explanation;
+
+            // Применения
+            renderApplications(alloy.applications);
+        }
+
+        function renderApplications(suitableKeys) {
+            const container = document.getElementById('applications-grid');
+            container.innerHTML = '';
+
+            // Заголовок для интерактивного выбора
+            const header = document.createElement('div');
+            header.className = 'col-span-full mb-2 px-1';
+            header.innerHTML = `
+                <div class="text-sm font-semibold text-slate-600 mb-1">Нажми на отрасль, чтобы проверить своё решение</div>
+                <div class="text-xs text-slate-500">Если выбор правильный — сплав «сработает». Если нет — будет проблема.</div>
+            `;
+            container.appendChild(header);
+
+            Object.keys(applications).forEach(key => {
+                const app = applications[key];
+                const isSuitable = suitableKeys.includes(key);
+
+                const card = document.createElement('div');
+                card.className = `app-card border border-slate-200 bg-white rounded-3xl p-4 cursor-pointer flex flex-col transition-all hover:border-sky-300`;
+                card.dataset.key = key;
+                card.dataset.suitable = isSuitable;
+                
+                card.innerHTML = `
+                    <div class="flex items-center gap-x-3 mb-3">
+                        <div class="w-9 h-9 rounded-2xl flex items-center justify-center bg-slate-100">
+                            <i class="fa-solid ${app.icon} text-slate-500"></i>
+                        </div>
+                        <div class="font-semibold text-sm text-slate-700">${app.title}</div>
+                    </div>
+                    <div class="text-xs text-slate-500 flex-1 mb-2">${app.desc}</div>
+                    <div class="text-[10px] text-slate-400">Нажми, чтобы проверить</div>
+                `;
+
+                card.onclick = () => handleApplicationChoice(card, key, isSuitable);
+                container.appendChild(card);
+            });
+        }
+
+        // Обработка выбора ученика (интерактивная обратная связь)
+        function handleApplicationChoice(cardElement, key, isSuitable) {
+            const app = applications[key];
+            const alloyName = document.getElementById('alloy-name').textContent || "Этот сплав";
+
+            // Блокируем повторные клики на эту карточку
+            cardElement.onclick = null;
+            cardElement.style.cursor = 'default';
+
+            if (isSuitable) {
+                // Правильный выбор — позитивный исход
+                cardElement.className = `app-card border border-emerald-300 bg-emerald-50 rounded-3xl p-4 flex flex-col transition-all`;
+                cardElement.innerHTML = `
+                    <div class="flex items-center gap-x-3 mb-2">
+                        <div class="w-9 h-9 rounded-2xl flex items-center justify-center bg-emerald-100">
+                            <i class="fa-solid ${app.icon} text-emerald-600"></i>
+                        </div>
+                        <div class="font-semibold text-sm text-emerald-800">${app.title}</div>
+                    </div>
+                    <div class="text-emerald-700 text-sm font-medium mb-1">
+                        <i class="fa-solid fa-check-circle mr-1"></i> Отличный выбор!
+                    </div>
+                    <div class="text-emerald-600 text-xs leading-snug">
+                        ${app.correctText}
+                    </div>
+                `;
+            } else {
+                // Неправильный выбор — негативный исход (учебный момент)
+                cardElement.className = `app-card border border-orange-300 bg-orange-50 rounded-3xl p-4 flex flex-col transition-all`;
+                cardElement.innerHTML = `
+                    <div class="flex items-center gap-x-3 mb-2">
+                        <div class="w-9 h-9 rounded-2xl flex items-center justify-center bg-orange-100">
+                            <i class="fa-solid ${app.icon} text-orange-600"></i>
+                        </div>
+                        <div class="font-semibold text-sm text-orange-800">${app.title}</div>
+                    </div>
+                    <div class="text-orange-700 text-sm font-medium mb-1">
+                        <i class="fa-solid fa-exclamation-triangle mr-1"></i> Не лучший выбор
+                    </div>
+                    <div class="text-orange-600 text-xs leading-snug">
+                        ${app.wrongText}
+                    </div>
+                `;
+            }
+        }
+
+        // Смешивание
+        function mixAlloys() {
+            if (selectedMetals.length < 2) {
+                alert('Выберите минимум 2 металла, чтобы получить сплав.');
+                return;
+            }
+
+            const alloy = determineAlloy(selectedMetals);
+            showAlloyResult(alloy);
+
+            // Небольшой визуальный эффект
+            const resultSec = document.getElementById('result-section');
+            resultSec.style.boxShadow = '0 0 0 4px rgba(14, 165, 233, 0.15)';
+            setTimeout(() => {
+                resultSec.style.boxShadow = '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)';
+            }, 1200);
+        }
+
+        // Быстрые примеры
+        function quickAlloy(type) {
+            // Сначала сбросим выбор
+            resetSelection();
+
+            let toSelect = [];
+
+            switch(type) {
+                case 'stainless':
+                    toSelect = ['fe', 'c', 'cr', 'ni'];
+                    break;
+                case 'brass':
+                    toSelect = ['cu', 'zn'];
+                    break;
+                case 'bronze':
+                    toSelect = ['cu', 'sn'];
+                    break;
+                case 'duralumin':
+                    toSelect = ['al', 'cu', 'mg'];
+                    break;
+                case 'solder':
+                    toSelect = ['sn', 'pb'];
+                    break;
+            }
+
+            // Выделяем карточки
+            toSelect.forEach(id => {
+                const card = document.querySelector(`[data-id="${id}"]`);
+                if (card) {
+                    selectedMetals.push(id);
+                    card.classList.add('selected', 'border-sky-400');
+                    const status = card.querySelector(`#status-${id}`);
+                    if (status) {
+                        status.innerHTML = '✓ Выбрано';
+                        status.className = 'text-[10px] px-3 py-1 rounded-2xl bg-sky-100 text-sky-700 font-semibold';
+                    }
+                }
+            });
+
+            updateSelectedCount();
+
+            // Автоматически смешиваем через небольшую задержку
+            setTimeout(() => {
+                const alloy = determineAlloy(selectedMetals);
+                showAlloyResult(alloy);
+            }, 450);
+        }
+
+        function resetSelection() {
+            selectedMetals = [];
+            
+            // Снимаем выделение со всех карточек
+            document.querySelectorAll('.metal-card').forEach(card => {
+                card.classList.remove('selected', 'border-sky-400');
+                const id = card.dataset.id;
+                const status = card.querySelector(`#status-${id}`);
+                if (status) {
+                    status.innerHTML = 'Нажми, чтобы добавить';
+                    status.className = 'text-[10px] px-3 py-1 rounded-2xl bg-slate-100 text-slate-500 font-medium';
+                }
+            });
+            
+            updateSelectedCount();
+            
+            // Скрываем результат
+            document.getElementById('result-section').classList.add('hidden');
+        }
+
+        function resetAll() {
+            resetSelection();
+            // Дополнительно можно прокрутить вверх
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Инициализация
+        function init() {
+            initializeTailwind();
+            renderMetals();
+            updateSelectedCount();
+
+            // Можно сразу показать пример (опционально)
+            // setTimeout(() => { quickAlloy('stainless'); }, 1200);
+            
+            // Подсказка в консоли для учителя
+            console.log('%c[Симулятор сплавов] Готово. Для 9 класса химии РК. Можно использовать на интерактивной доске.', 'color:#64748b');
+        }
+
+        // Запуск
+        window.onload = init;
+    </script>
+</body>
+</html>
